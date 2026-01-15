@@ -1,0 +1,166 @@
+
+% Question 1: Custom length/append
+
+% 1.1 my_length(List, N): N is the length of List.
+my_length([], 0).
+my_length([_|T], N) :-
+    my_length(T, N1),
+    N is N1 + 1.
+
+% 1.2 my_append(L1, L2, L3): L3 = L1 ++ L2
+my_append([], L, L).
+my_append([H|T], L2, [H|R]) :-
+    my_append(T, L2, R).
+
+
+
+% Question 2: Reverse with accumulator
+
+% 2.1 rev_slow(List, Rev): naive reverse using my_append/3.
+rev_slow([], []).
+rev_slow([H|T], Rev) :-
+    rev_slow(T, RevT),
+    my_append(RevT, [H], Rev).
+
+% 2.2 rev_fast(List, Rev): tail-recursive reverse with accumulator.
+rev_fast(List, Rev) :-
+    rev_acc(List, [], Rev).
+
+rev_acc([], Acc, Acc).
+rev_acc([H|T], Acc, Rev) :-
+    rev_acc(T, [H|Acc], Rev).
+
+
+
+% Question 3: Prefix, suffix, sublist
+
+% 3.1 prefix(P, L): P is a prefix of L.
+prefix([], _).
+prefix([H|TP], [H|TL]) :-
+    prefix(TP, TL).
+
+% 3.2 suffix(S, L): S is a suffix of L.
+% S is suffix of L if there exists some prefix X such that X ++ S = L.
+suffix(S, L) :-
+    my_append(_, S, L).
+
+% 3.3 sublist(Sub, L): Sub is a contiguous sublist of L.
+% Sub is a sublist if it is a prefix of some suffix.
+sublist(Sub, L) :-
+    suffix(Tail, L),
+    prefix(Sub, Tail).
+
+
+% Question 4: Compress consecutive duplicates
+
+% compress(List, Compressed): remove consecutive duplicates.
+compress([], []).
+compress([X], [X]).
+compress([X, X | T], R) :-
+    % skip duplicate
+    compress([X | T], R).
+compress([X, Y | T], [X | R]) :-
+    X \= Y,
+    compress([Y | T], R).
+
+
+
+% Question 5: Flatten nested lists
+
+
+% flatten_list(Nested, Flat): flatten nested lists into a flat list.
+% We use cuts to avoid alternative (incorrect) solutions.
+
+flatten_list([], []) :- !.
+flatten_list([H|T], Flat) :- !,
+    flatten_list(H, FH),
+    flatten_list(T, FT),
+    my_append(FH, FT, Flat).
+flatten_list(X, [X]).
+
+% Examples:
+% ?- flatten_list([1,[2,[3,4],[]],5], X).
+% X = [1,2,3,4,5].
+%
+% ?- flatten_list([[a,b],[[c],d],e], X).
+% X = [a,b,c,d,e].
+
+
+
+% Question 6: Splitting and partitioning
+
+
+% 6.1 split_at(N, List, Left, Right):
+% Left is first N elements, Right is the rest.
+split_at(0, List, [], List).
+split_at(N, [H|T], [H|Left], Right) :-
+    N > 0,
+    N1 is N - 1,
+    split_at(N1, T, Left, Right).
+
+% 6.2 partition(Pivot, List, SmallerEq, Greater):
+% SmallerEq = elements =< Pivot, Greater = elements > Pivot (stable).
+partition(_, [], [], []).
+partition(Pivot, [X|Xs], [X|SmallerEq], Greater) :-
+    X =< Pivot,
+    partition(Pivot, Xs, SmallerEq, Greater).
+partition(Pivot, [X|Xs], SmallerEq, [X|Greater]) :-
+    X > Pivot,
+    partition(Pivot, Xs, SmallerEq, Greater).
+
+
+
+% Question 7: Permutations and sorted check
+
+% Helper: my_select(X, List, Rest): remove one occurrence of X from List.
+my_select(X, [X|T], T).
+my_select(X, [H|T], [H|Rest]) :-
+    my_select(X, T, Rest).
+
+% 7.1 my_permutation(List, Perm): Perm is a permutation of List.
+my_permutation([], []).
+my_permutation(List, [H|T]) :-
+    my_select(H, List, Rest),
+    my_permutation(Rest, T).
+
+% 7.2 sorted(List): numbers in non-decreasing order.
+sorted([]).
+sorted([_]).
+sorted([X, Y | Rest]) :-
+    X =< Y,
+    sorted([Y | Rest]).
+
+% 7.3 sort_via_perm(List, Sorted):
+% generate a permutation and keep the one that is sorted.
+sort_via_perm(List, Sorted) :-
+    my_permutation(List, Sorted),
+    sorted(Sorted).
+
+
+
+% Question 8: Difference lists
+
+
+% A difference list is written X-Y, where X is a list whose tail is Y.
+
+% 8.1 dl_empty(DL): DL is an empty difference list.
+% X-X represents an empty list segment.
+dl_empty(X-X).
+
+% 8.2 dl_single(E, DL): DL represents [E].
+dl_single(E, [E|T]-T).
+
+% 8.3 dl_append(DL1, DL2, DL3): O(1) concatenation.
+% If DL1 = A-B, DL2 = B-C, then DL3 = A-C.
+dl_append(A-B, B-C, A-C).
+
+% 8.4 dl_to_list(DL, List): convert (and close) a grounded difference list.
+dl_to_list(X-Y, X) :-
+    Y = [].  % close the open tail
+
+% Example test:
+% ?- dl_single(1, DL1),
+%    dl_single(2, DL2),
+%    dl_append(DL1, DL2, DL12),
+%    dl_to_list(DL12, L).
+% L = [1,2].
